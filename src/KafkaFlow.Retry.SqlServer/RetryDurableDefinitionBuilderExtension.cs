@@ -1,7 +1,29 @@
-﻿namespace KafkaFlow.Retry.SqlServer;
+﻿using System;
+using Azure.Core;
+
+namespace KafkaFlow.Retry.SqlServer;
 
 public static class RetryDurableDefinitionBuilderExtension
 {
+    public static RetryDurableDefinitionBuilder WithSqlServerDataProvider(
+        this RetryDurableDefinitionBuilder retryDurableDefinitionBuilder,
+        string connectionString,
+        string schema,
+        Func<AccessToken> accessTokenProvider)
+    {
+        retryDurableDefinitionBuilder.WithRepositoryProvider(
+            new SqlServerDbDataProviderFactory()
+                .Create(
+                    new SqlServerDbSettings(
+                        connectionString,
+                        schema,
+                        accessTokenProvider)
+                )
+        );
+
+        return retryDurableDefinitionBuilder;
+    }
+
     public static RetryDurableDefinitionBuilder WithSqlServerDataProvider(
         this RetryDurableDefinitionBuilder retryDurableDefinitionBuilder,
         string connectionString,

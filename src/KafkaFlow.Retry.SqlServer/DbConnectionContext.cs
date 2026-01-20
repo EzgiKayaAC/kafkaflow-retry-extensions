@@ -1,4 +1,6 @@
-﻿using System.Diagnostics.CodeAnalysis;
+﻿using System;
+using System.Diagnostics.CodeAnalysis;
+using Azure.Core;
 using Dawn;
 using Microsoft.Data.SqlClient;
 
@@ -12,6 +14,7 @@ internal sealed class DbConnectionContext : IDbConnectionWithinTransaction
     private bool _committed;
     private SqlConnection _sqlConnection;
     private SqlTransaction _sqlTransaction;
+    private AccessToken _token;
 
     public DbConnectionContext(SqlServerDbSettings sqlServerDbSettings, bool withinTransaction)
     {
@@ -71,12 +74,14 @@ internal sealed class DbConnectionContext : IDbConnectionWithinTransaction
 
     private SqlConnection GetDbConnection()
     {
-        if (_sqlConnection is null)
-        {
-            _sqlConnection = new SqlConnection(_sqlServerDbSettings.ConnectionString);
-            _sqlConnection.Open();
-            _sqlConnection.ChangeDatabase(_sqlServerDbSettings.DatabaseName);
-        }
+        if (_sqlConnection is not null && _token.ExpiresOn.AddMinutes(-5) >= DateTimeOffset.UtcNow)
+            return _sqlConnection;
+
+        _sqlConnection = new SqlConnection(_sqlServerDbSettings.ConnectionString);
+        _token = _sqlServerDbSettings.AccessTokenProvider();
+        _sqlConnection.AccessToken = _token.Token;
+        _sqlConnection.Open();
+        //_sqlConnection.ChangeDatabase(_sqlServerDbSettings.DatabaseName);
 
         return _sqlConnection;
     }

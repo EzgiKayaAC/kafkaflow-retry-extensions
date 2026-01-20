@@ -1,4 +1,7 @@
-﻿using System.Diagnostics.CodeAnalysis;
+﻿using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Threading.Tasks;
+using Azure.Core;
 using Dawn;
 
 namespace KafkaFlow.Retry.SqlServer;
@@ -10,6 +13,24 @@ namespace KafkaFlow.Retry.SqlServer;
 public class SqlServerDbSettings
 {
     private const string SchemaDefault = "dbo";
+
+    /// <summary>
+    ///     Creates a Sql Server database settings with schema
+    /// </summary>
+    /// <param name="connectionString">The connection string of the Sql Server.</param>
+    /// <param name="databaseName">The database name.</param>
+    /// <param name="schema">The schema name.</param>
+    /// <param name="accessTokenProvider">Func that returns an AccessToken to be used in the Sql Connection</param>
+    public SqlServerDbSettings(string connectionString, string schema, Func<AccessToken> accessTokenProvider)
+    {
+        Guard.Argument(connectionString).NotNull().NotEmpty();
+        Guard.Argument(schema).NotNull().NotEmpty();
+        Guard.Argument(accessTokenProvider).NotNull();
+
+        ConnectionString = connectionString;
+        Schema = schema;
+        AccessTokenProvider = accessTokenProvider;
+    }
 
     /// <summary>
     ///     Creates a Sql Server database settings with schema
@@ -57,4 +78,9 @@ public class SqlServerDbSettings
     ///     Gets the schema name.
     /// </summary>
     public string Schema { get; }
+
+    /// <summary>
+    ///     Returns an AccessToken for Authentication
+    /// </summary>
+    public Func<AccessToken> AccessTokenProvider { get; }
 }
