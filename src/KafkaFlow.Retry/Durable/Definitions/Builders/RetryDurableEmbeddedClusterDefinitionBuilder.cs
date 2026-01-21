@@ -22,7 +22,8 @@ public class RetryDurableEmbeddedClusterDefinitionBuilder
     private bool _enabled;
     private int _retryConsumerBufferSize;
     private int _retryConsumerWorkersCount;
-    private RetryConsumerStrategy _retryConusmerStrategy = RetryConsumerStrategy.GuaranteeOrderedConsumption;
+    private string _retryConsumerGroupId;
+    private RetryConsumerStrategy _retryConsumerStrategy = RetryConsumerStrategy.GuaranteeOrderedConsumption;
     private string _retryTopicName;
     private Action<TypedHandlerConfigurationBuilder> _retryTypeHandlers;
 
@@ -46,13 +47,19 @@ public class RetryDurableEmbeddedClusterDefinitionBuilder
     public RetryDurableEmbeddedClusterDefinitionBuilder WithRetryConsumerStrategy(
         RetryConsumerStrategy retryConusmerStrategy)
     {
-        _retryConusmerStrategy = retryConusmerStrategy;
+        _retryConsumerStrategy = retryConusmerStrategy;
         return this;
     }
 
     public RetryDurableEmbeddedClusterDefinitionBuilder WithRetryConsumerWorkersCount(int retryConsumerWorkersCount)
     {
         _retryConsumerWorkersCount = retryConsumerWorkersCount;
+        return this;
+    }
+
+    public RetryDurableEmbeddedClusterDefinitionBuilder WithRetryConsumerWorkersCount(string retryConsumerGroupId)
+    {
+        _retryConsumerGroupId = retryConsumerGroupId;
         return this;
     }
 
@@ -95,7 +102,7 @@ public class RetryDurableEmbeddedClusterDefinitionBuilder
             .NotNegative(x => "A buffer size great than zero should be defined");
 
         var producerName = $"{RetryDurableConstants.EmbeddedProducerName}-{_retryTopicName}";
-        var consumerGroupId = $"{RetryDurableConstants.EmbeddedConsumerName}-{_retryTopicName}";
+        var consumerGroupId = string.IsNullOrEmpty(_retryConsumerGroupId) ? $"{RetryDurableConstants.EmbeddedConsumerName}-{_retryTopicName}" : _retryConsumerGroupId;
 
         var queueTrackerCoordinator =
             new QueueTrackerCoordinator(
@@ -160,7 +167,7 @@ public class RetryDurableEmbeddedClusterDefinitionBuilder
                             .Add(resolver =>
                                 new RetryDurableConsumerNewtonsoftJsonSerializerMiddleware(newtonsoftJsonSerializer,
                                     messageType))
-                            .WithRetryConsumerStrategy(_retryConusmerStrategy, retryDurableQueueRepository, utf8Encoder)
+                            .WithRetryConsumerStrategy(_retryConsumerStrategy, retryDurableQueueRepository, utf8Encoder)
                             .Add(resolver =>
                                 new RetryDurableConsumerValidationMiddleware(
                                     resolver.Resolve<ILogHandler>(),
